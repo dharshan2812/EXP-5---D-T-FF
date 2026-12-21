@@ -1,107 +1,232 @@
-# EXP-5-DFF-TFF
+# Experiment 5
 # Design and Verification of D Flip-Flop and T Flip-Flop
+
 ## Aim
-To design and verify a D Flip-Flop and a T Flip-Flop using Verilog HDL, and to observe their behaviour using a testbench and VCD waveform.
-## Theory / Synopsis
-A D Flip-Flop (Data / Delay Flip-Flop) is an edge-triggered sequential element that transfers the value present at its input D to the output Q on the active (rising) edge of the clock. It is commonly used to store one bit of data and eliminates the race-around problem seen in level-triggered latches.
-A T Flip-Flop (Toggle Flip-Flop) is an edge-triggered sequential element whose output toggles (complements) on every active clock edge when the toggle input T is high, and holds its previous state when T is low. It is widely used in counter and frequency-divider circuits.
-Both flip-flops used here are also provided with an active-high asynchronous reset that forces Q to 0 irrespective of the clock.
-## Boolean / Characteristic Equations
-### D Flip-Flop
-Q(next) = D
-### T Flip-Flop
-Q(next) = T ⊕ Q   (Q(next) = Q if T = 0, Q(next) = Q' if T = 1)
-## Files to be Created
-<img width="625" height="50" alt="image" src="https://github.com/user-attachments/assets/65034a51-5642-46ac-940a-f7ee975cea9c" />
 
-## Design / RTL Program
+To design a D flip-flop and a T flip-flop and verify their functionality using Synopsys VCS and DVE.
 
-## Testbench Program
+## Software Required
 
+- Synopsys VCS
+- Synopsys DVE
+- Linux Terminal
+- Verilog HDL
 
+## Files Used
 
-## Truth Table
+| File | Description |
+|------|-------------|
+| `dff.v` | D flip-flop design file |
+| `tb_dff.v` | D flip-flop testbench |
+| `tff.v` | T flip-flop design file |
+| `tb_tff.v` | T flip-flop testbench |
+| `dff.vcd`, `tff.vcd` | Waveform dumps generated during simulation |
 
-<img width="349" height="264" alt="image" src="https://github.com/user-attachments/assets/d05e6f9d-ff68-466e-9eb8-52e22fa1b961" />
+## D Flip-Flop
 
-## Simulation Procedure
+### 1. Verilog Design File
 
-STEP 1 – Open Terminal
+```verilog
+// gedit dff.v
+module d_flipflop (
+    input D,
+    input clk,
+    output reg Q
+);
+
+always @(posedge clk)
+begin
+    Q <= D;
+end
+
+endmodule
+```
+
+### 2. Testbench
+
+```verilog
+// gedit tb_dff.v
+module tb_d_flipflop;
+
+reg D, clk;
+wire Q;
+
+d_flipflop uut (
+    .D(D),
+    .clk(clk),
+    .Q(Q)
+);
+
+initial begin
+    $dumpfile("dff.vcd");
+    $dumpvars(0, tb_d_flipflop);
+end
+
+initial begin
+    clk = 0;
+    forever #5 clk = ~clk;
+end
+
+initial begin
+    D = 0;
+    #10 D = 1;
+    #10 D = 0;
+    #10 D = 1;
+    #20 $finish;
+end
+
+endmodule
+```
+
+### 3. Truth Table
+
+| Clock | D | Q (Next State) |
+|:-----:|:-:|:--------------:|
+| ↑ (Rising Edge) | 0 | 0 |
+| ↑ (Rising Edge) | 1 | 1 |
+| No Rising Edge | X | Previous Q |
+
+**Key Point:** A D flip-flop stores the input value at the rising edge of the clock.
+
+## T Flip-Flop
+
+### 1. Verilog Design File
+
+```verilog
+// gedit tff.v
+module t_flipflop (
+    input T,
+    input clk,
+    input reset,
+    output reg Q
+);
+
+always @(posedge clk or posedge reset)
+begin
+    if (reset)
+        Q <= 1'b0;
+    else if (T == 1'b1)
+        Q <= ~Q;
+    else
+        Q <= Q;
+end
+
+endmodule
+```
+
+### 2. Testbench
+
+```verilog
+// gedit tb_tff.v
+module tb_t_flipflop;
+
+reg T;
+reg clk;
+reg reset;
+wire Q;
+
+t_flipflop uut (
+    .T(T),
+    .clk(clk),
+    .reset(reset),
+    .Q(Q)
+);
+
+initial begin
+    $dumpfile("tff.vcd");
+    $dumpvars(0, tb_t_flipflop);
+end
+
+initial begin
+    clk = 0;
+    forever #5 clk = ~clk;
+end
+
+initial begin
+    reset = 1;
+    T = 0;
+    #10 reset = 0;
+    #10 T = 1;
+    #20 T = 0;
+    #10 T = 1;
+    #20 T = 0;
+    #10 T = 1;
+    #20 $finish;
+end
+
+endmodule
+```
+
+### 3. Truth Table
+
+| Clock | T | Present Q | Next Q |
+|:-----:|:-:|:---------:|:------:|
+| ↑ (Rising Edge) | 0 | 0 | 0 |
+| ↑ (Rising Edge) | 0 | 1 | 1 |
+| ↑ (Rising Edge) | 1 | 0 | 1 |
+| ↑ (Rising Edge) | 1 | 1 | 0 |
+
+**Key Point:**
+- When T = 0, the output remains the same.
+- When T = 1, the output toggles.
+
+**Characteristic Equation:** Q<sub>next</sub> = T ⊕ Q
+
+## 4. Simulation Procedure
+
+**Step 1 – Open Terminal**
 
 Open a terminal in the experiment folder.
 
-STEP 2 – Load Synopsys Environment
+```bash
+bash
+```
+
+**Step 2 – Load Synopsys Environment**
+
+```bash
 source /synopsys/start.sh
+```
 
-STEP 3 – Compile Using VCS
-vcs dff_tff.v tb.v -full64
-If compilation is successful, VCS generates the simulation executable:
-simv
+**Step 3 – Compile Using VCS**
 
-STEP 4 – Run Simulation
+```bash
+# D flip-flop
+vcs dff.v tb_dff.v -full64 -debug_access+all
+```
+
+If compilation is successful, VCS generates the simulation executable `simv`.
+
+**Step 4 – Run Simulation**
+
+```bash
 ./simv
-The terminal displays the reset, clock, D/T inputs and the corresponding outputs Qd and Qt at every change (via $monitor). A VCD waveform file is also generated:
-dff_tff.vcd
+```
 
-STEP 5 – Open DVE
-dve -full64
-Other option:
+A VCD waveform file is also generated (`dff.vcd`).
+
+For the T flip-flop, repeat Steps 3 and 4:
+
+```bash
+vcs tff.v tb_tff.v -full64 -debug_access+all
+./simv
+```
+
+**Step 5 – Open DVE**
+
+```bash
 dve -full64 &
-A DVE environment will open.
+```
 
-## DVE Waveform Verification
+## 5. Expected Result
 
-In DVE:
-●	Open the testbench hierarchy.
+The D flip-flop output Q follows input D at every rising clock edge. The T flip-flop output Q toggles at a rising clock edge when T = 1 and holds its value when T = 0.
 
-●	Locate the signals: clk, rst, D, Qd, T, Qt.
+## Output
 
-●	Add the signals to the waveform window.
+<img width="763" height="522" alt="image" src="https://github.com/user-attachments/assets/3a368c1e-4335-4c02-b360-c55c75356f7e" />
 
-●	Run / inspect the waveform.
-
-●	Verify that Qd follows D on every rising edge of clk when rst = 0.
-
-●	Verify that Qt toggles on every rising edge of clk when T = 1 and rst = 0, and holds its value when T = 0.
-
-●	Confirm that both Qd and Qt go to 0 immediately whenever rst = 1, independent of clk.
-
-The waveform should agree with the truth table.
-
-## Expected Result
-
-The D Flip-Flop and T Flip-Flop were realized using Verilog HDL:
-
-Q(next) = D   (D Flip-Flop)
-Q(next) = T ⊕ Q   (T Flip-Flop)
-
-The design was compiled and simulated using Synopsys VCS, and the functionality was verified using DVE waveform analysis, matching the expected truth table.
-
-**## Output**
-
-
-## Viva-Voce Questions
-
-●	What is the difference between a latch and a flip-flop?
-
-●	Why is the D flip-flop also called a 'delay' element?
-
-●	How is a T flip-flop derived from a JK flip-flop?
-
-●	What is the characteristic equation of a T flip-flop, and what does it mean when T = 1?
-
-●	What is the difference between synchronous and asynchronous reset? Which one is used here?
-
-●	Why is posedge used in the sensitivity list, and what does 'posedge clk or posedge rst' achieve?
-
-●	What is the purpose of a Verilog testbench?
-
-●	Why is a VCD file generated, and what does $dumpvars(0, tb) do?
-
-●	How would you construct a T flip-flop using a D flip-flop and an XOR gate?
-
-●	How can a chain of T flip-flops be used to build an asynchronous binary counter?
 
 ## Result
 
-Thus, the D Flip-Flop and T Flip-Flop were designed, implemented using Verilog HDL, successfully simulated using Synopsys VCS, and verified using Synopsys DVE.
+Thus, the D flip-flop and T flip-flop were designed and their functionality was verified using Synopsys VCS and DVE.
